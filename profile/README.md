@@ -38,7 +38,93 @@
 
 ### システム構成図
 
-※ 構成図は後日追加する。
+```mermaid
+flowchart TD
+    User["クライアント"]
+    CF["Cloudflare"]
+
+    User -->|"HTTPS 443"| CF
+
+    subgraph LAN["ローカルネットワーク"]
+
+        subgraph Pi01["Raspberry Pi 01：192.168.1.101"]
+
+            subgraph C01["Gateway"]
+                GW["cloudflared"]
+            end
+
+            subgraph C02["DatabaseServer / db"]
+                DB[("MySQL<br/>内部：3306")]
+            end
+
+            subgraph C03["DatabaseServer / phpmyadmin"]
+                PMA["phpMyAdmin<br/>内部：80"]
+            end
+
+            subgraph C04["ServerManager"]
+                SM01["Go<br/>内部：8080<br/>ホスト：9000-9099"]
+            end
+
+            subgraph C05["TemplateApp"]
+                APP["Laravel<br/>内部：80<br/>ホスト：8000-8099"]
+            end
+
+            subgraph C06["TemplatePage"]
+                PAGE["Next.js<br/>内部：3000<br/>ホスト：8100-8199"]
+            end
+
+        end
+
+        subgraph Pi02["Raspberry Pi 02：192.168.1.102"]
+
+            subgraph C07["ServerManager"]
+                SM02["Go<br/>内部：8080<br/>ホスト：9000-9099"]
+            end
+
+            subgraph C08["TemplateManager"]
+                TM["Go<br/>内部：8080<br/>ホスト：8200-8299"]
+            end
+
+            subgraph C09["TemplateServer"]
+                TS["ゲームサーバー<br/>内部：アプリ依存<br/>ホスト：8300-8399"]
+            end
+
+        end
+
+        subgraph Pi03["Raspberry Pi 03：192.168.1.103"]
+
+            subgraph C10["ServerManager"]
+                SM03["Go<br/>内部：8080<br/>ホスト：9000-9099"]
+            end
+
+        end
+
+    end
+
+    GW -->|"Tunnel TCP/UDP 7844"| CF
+
+    GW -->|"HTTP 80"| APP
+    GW -->|"HTTP 3000"| PAGE
+    GW -->|"HTTP 80"| PMA
+
+    APP -->|"TCP 3306"| DB
+    PMA -->|"TCP 3306"| DB
+
+    APP -->|"API 8080"| SM01
+    APP -->|"API 9000-9099"| SM02
+    APP -->|"API 9000-9099"| SM03
+
+    APP -->|"API 8200-8299"| TM
+    TM -->|"管理・制御"| TS
+
+    classDef container fill:#dbeafe,stroke:#2563eb,color:#1e3a8a,stroke-width:2px
+    classDef hardware fill:#f3f4f6,stroke:#64748b,color:#111827,stroke-width:2px
+    classDef external fill:#fff7ed,stroke:#f59e0b,color:#92400e
+
+    class C01,C02,C03,C04,C05,C06,C07,C08,C09,C10 container
+    class Pi01,Pi02,Pi03 hardware
+    class User,CF external
+```
 
 ## 2. ハードウェア構成
 
