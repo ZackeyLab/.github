@@ -41,9 +41,21 @@
 ```mermaid
 flowchart TD
     User["クライアント"]
-    CF["Cloudflare"]
 
-    User -->|"HTTPS 443"| CF
+    subgraph Internet["外部ネットワーク"]
+        CF["Cloudflare"]
+        URL01["app.example.com"]
+        URL02["page.example.com"]
+        URL03["db.example.com"]
+    end
+
+    User -->|"HTTPS 443"| URL01
+    User -->|"HTTPS 443"| URL02
+    User -->|"HTTPS 443"| URL03
+
+    URL01 --> CF
+    URL02 --> CF
+    URL03 --> CF
 
     subgraph LAN["ローカルネットワーク"]
 
@@ -53,12 +65,16 @@ flowchart TD
                 GW["cloudflared"]
             end
 
-            subgraph C02["DatabaseServer / db"]
-                DB[("MySQL<br/>内部：3306")]
-            end
+            subgraph DBS["DatabaseServer"]
 
-            subgraph C03["DatabaseServer / phpmyadmin"]
-                PMA["phpMyAdmin<br/>内部：80"]
+                subgraph C02["db"]
+                    DB[("MySQL<br/>内部：3306")]
+                end
+
+                subgraph C03["phpmyadmin"]
+                    PMA["phpMyAdmin<br/>内部：80"]
+                end
+
             end
 
             subgraph C04["ServerManager"]
@@ -103,9 +119,9 @@ flowchart TD
 
     GW -->|"Tunnel TCP/UDP 7844"| CF
 
-    GW -->|"HTTP 80"| APP
-    GW -->|"HTTP 3000"| PAGE
-    GW -->|"HTTP 80"| PMA
+    GW -->|"app.example.com<br/>HTTP 80"| APP
+    GW -->|"page.example.com<br/>HTTP 3000"| PAGE
+    GW -->|"db.example.com<br/>HTTP 80"| PMA
 
     APP -->|"TCP 3306"| DB
     PMA -->|"TCP 3306"| DB
@@ -120,10 +136,14 @@ flowchart TD
     classDef container fill:#dbeafe,stroke:#2563eb,color:#1e3a8a,stroke-width:2px
     classDef hardware fill:#f3f4f6,stroke:#64748b,color:#111827,stroke-width:2px
     classDef external fill:#fff7ed,stroke:#f59e0b,color:#92400e
+    classDef domain fill:#dcfce7,stroke:#16a34a,color:#14532d
 
     class C01,C02,C03,C04,C05,C06,C07,C08,C09,C10 container
     class Pi01,Pi02,Pi03 hardware
     class User,CF external
+    class URL01,URL02,URL03 domain
+
+    style DBS fill:#f8fafc,stroke:#64748b,color:#111827,stroke-width:2px,stroke-dasharray:5 5
 ```
 
 ## 2. ハードウェア構成
@@ -222,6 +242,29 @@ ProjectName/
 - Dockerネットワーク内で通信が完結する場合は、ホストポートを公開しない。
 - 割り当てたホストポートは `.env` で管理する。
 - 直接接続（ホストポート経由）を使用する場合は、接続元を必要な範囲に制限する。
+
+### ドメイン管理
+
+Webアプリケーションの外部公開にはサブドメイン方式を採用し、Cloudflare Tunnelを使用して各システムへのアクセスを振り分ける。
+
+#### アクセス経路一覧
+
+| URL | 接続先 | 内部ポート |
+|---|---|---:|
+| https://app.example.com | TemplateApp | 80 |
+| https://page.example.com | TemplatePage | 3000 |
+| https://db.example.com | phpMyAdmin | 80 |
+
+#### 管理規則
+
+- アプリケーションごとにサブドメインを割り当てる。
+- 外部からのWebアクセスにはHTTPSを使用する。
+- Cloudflare Tunnelでサブドメインごとの接続先を設定する。
+- 管理用システムにはCloudflare Accessによる認証を設定する。
+- データベースや内部APIは原則として外部公開しない。
+- アプリケーションの追加・変更時はアクセス経路一覧を更新する。
+
+なお、example.comは記述例とし、実際の運用時には取得したドメイン名を使用する。
 
 ### 外部通信規則
 
