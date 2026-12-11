@@ -7,7 +7,7 @@ Docker Composeを使用し、プロジェクト単位でコンテナの構築・
 | ファイル名 | 用途 | Git管理 |
 |---|---|---|
 | `compose.yaml` | コンテナ構成の定義 | 対象 |
-| `docker/Dockerfile` | イメージの構築 | 対象 |
+| `Dockerfile` | イメージの構築 | 対象 |
 | `.dockerignore` | ビルド対象外ファイルの定義 | 対象 |
 
 ## Docker Composeの管理規則
