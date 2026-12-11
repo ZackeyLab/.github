@@ -28,9 +28,7 @@ Docker Composeを使用し、プロジェクト単位でコンテナの構築・
 ```yaml
 services:
   app:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile
+    build: .
     restart: "${RESTART_POLICY}"
     ports:
       - "${APP_PORT}:80"
