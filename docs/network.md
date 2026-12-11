@@ -20,28 +20,51 @@
 | システム | 使用技術 | プロトコル | 内部ポート | ホストポート | 公開経路 |
 |---|---|---|---:|---:|---|
 | Gateway | cloudflared | TCP / UDP | 不要 | 非公開 | 外向き通信（Cloudflareへの接続） |
-| DatabaseServer | MySQL | TCP | 3306 | 3306（例） | 内部通信（LANまたはDockerネットワーク経由） |
+| DatabaseServer | MySQL | TCP | 3306 | 3306 | 内部通信（LANまたはDockerネットワーク経由） |
 | DatabaseServer | phpMyAdmin | TCP | 80 | 未定 | Tunnel（Cloudflare経由） |
-| ServerManager | Go | TCP | 8080 | 9000～9099 | 内部通信（LANまたはDockerネットワーク経由） |
+| ServerManager | Go | TCP | 9000 | 9000 | 内部通信（LANまたはDockerネットワーク経由） |
+| ServerApp | Laravel | TCP | 80 | 8000 | Tunnel（Cloudflare経由） |
+| HomePage | Next.js | TCP | 3000 | 3000 | Tunnel（Cloudflare経由） |
 
 ### アプリケーション
 
 | システム | 使用技術 | プロトコル | 内部ポート | ホストポート | 公開経路 |
 |---|---|---|---:|---:|---|
-| TemplateApp | Laravel | TCP | 80 | 8000～8099 | Tunnel（Cloudflare経由） |
-| TemplatePage | Next.js | TCP | 3000 | 8100～8199 | Tunnel（Cloudflare経由） |
-| TemplateManager | Go | TCP | 8080 | 8200～8299 | 内部通信（LANまたはDockerネットワーク経由） |
-| TemplateServer | アプリ依存 | TCP / UDP | アプリ依存 | 8300～8399 | アプリ依存（直接接続等） |
+| TemplateApp | Laravel | TCP | 80 | 8001～8999 | Tunnel（Cloudflare経由） |
+| TemplatePage | Next.js | TCP | 3000 | 3001～3999 | Tunnel（Cloudflare経由） |
+| TemplateManager | Go | TCP | 9000 | 9001～9999 | 内部通信（LANまたはDockerネットワーク経由） |
+| TemplateServer | アプリ依存 | TCP / UDP | アプリ依存 | アプリ依存 | アプリ依存（直接接続等） |
 
-ホストポートはLAN内の接続に必要な場合に割り当てる。MySQLの3306番は例示、phpMyAdminのホストポートは未定とし、いずれもインターネットへ直接公開しない。
+ホストポートはLAN内の接続に必要な場合に割り当てる。MySQLのホストポートは3306番とし、phpMyAdminのホストポートは未定とする。いずれもインターネットへ直接公開しない。
 
 ## ポート割当規則
 
+Webページ、Webアプリケーションおよび管理APIのホストポートは、システムの用途に応じて1000番単位で分類する。
+
+### ポート番号の割当範囲
+
+| 分類 | 基幹システム | 固定ポート | 任意システムの割当範囲 |
+|---|---|---:|---:|
+| Webページ | HomePage | 3000 | 3001～3999 |
+| Webアプリ | ServerApp | 8000 | 8001～8999 |
+| 管理API | ServerManager | 9000 | 9001～9999 |
+| データベース | DatabaseServer（MySQL） | 3306 | ソフトウェア依存 |
+| 各種サーバー | ― | ― | アプリ依存 |
+
+### 管理規則
+
+- Webページ、Webアプリおよび管理APIの各番号帯では、末尾が `000` のポート番号を基幹システム専用とする。
+- 末尾が `001～999` のポート番号は任意のシステムに昇順で割り当てる。
+- ServerManagerはすべてのホストで9000番に固定する。
 - 内部ポートは原則として各システムの定義に従う。
-- ホストポートは必要な場合のみ、指定された範囲内から割り当てる。
+- ホストポートは必要な場合のみ割り当て、同一ホスト内で重複させない。
+- コンテナの内部ポートとホストポートは区別して管理する。
 - Dockerネットワーク内で通信が完結する場合は、ホストポートを公開しない。
 - 割り当てたホストポートは `.env` で管理する。
+- データベースやゲームサーバーなどは番号帯による割当規則の対象外とし、使用するソフトウェアの標準ポートを優先する。
+- MySQL用の3306番は予約し、Webページ用の割当対象から除外する。
 - 直接接続（ホストポート経由）を使用する場合は、接続元を必要な範囲に制限する。
+- ポート番号の追加・変更時はポート番号一覧を更新する。
 
 ## ドメイン管理
 
@@ -51,8 +74,10 @@ Webアプリケーションの外部公開にはサブドメイン方式を採�
 
 | URL | 接続先 | ホスト側接続先（例） | 内部ポート |
 |---|---|---|---:|
-| https://app.example.com | TemplateApp | `http://192.168.1.101:8000` | 80 |
-| https://page.example.com | TemplatePage | `http://192.168.1.101:8100` | 3000 |
+| https://home.example.com | HomePage | `http://192.168.1.101:3000` | 3000 |
+| https://server.example.com | ServerApp | `http://192.168.1.101:8000` | 80 |
+| https://app.example.com | TemplateApp | `http://192.168.1.101:8001` | 80 |
+| https://page.example.com | TemplatePage | `http://192.168.1.101:3001` | 3000 |
 | https://db.example.com | phpMyAdmin | `192.168.1.101` の割当ポート（未定） | 80 |
 
 ### 管理規則
