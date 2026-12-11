@@ -12,13 +12,10 @@ ProjectName/
 ├── .gitignore
 ├── .env
 ├── .env.example
-├── .env.production
 ├── .dockerignore
 ├── compose.yaml
 ├── README.md
-├── docs/
-├── docker/
-│   └── Dockerfile
+├── Dockerfile
 └── src/
     └── アプリケーション本体
 ```
@@ -29,8 +26,6 @@ ProjectName/
 - Docker Composeおよび共通の環境変数ファイルはルートに配置する。
 - アプリケーション本体は原則として `src/` に格納する。
 - 複数のアプリケーションが存在する場合は、役割ごとにディレクトリを分割する。
-- Docker関連の補助ファイルは `docker/` に格納する。
-- 仕様書や設計資料は `docs/` に格納する。
 - ディレクトリ名は原則として英小文字を使用する。
 - アプリケーション固有の設定ファイルは、各アプリケーションのディレクトリ内で管理する。
 
